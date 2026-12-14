@@ -359,7 +359,9 @@ The REST client accepts at most 32 MiB of response-body bytes per request, acros
 
 ## Timeouts
 
-Every call ends within a fixed deadline: 30 seconds for a Context operation, including the description `connect` reads, and 5 seconds for `ping`, `listContexts` and `listContextVersions`. The deadline covers the whole exchange, from opening the connection to the last byte of the response body, so a server that sends its headers and then stalls cannot hold the caller. When it passes, the client closes the connection and throws `EzClassifyClientException` with `statusCode() == 0` and a `java.net.http.HttpTimeoutException` as its cause. The client never retries.
+Each Context HTTP request has a 30-second deadline, including the description that `connect` reads. The deadline for `ping`, `listContexts` and `listContextVersions` is 5 seconds per request. With `latest` or no version, `context.scheme().summary()` may first fetch the Context description to resolve the version. The description and the summary each get 30 seconds.
+
+The deadline covers the exchange from opening the connection to the last byte of the response body. When it expires, the client cancels the exchange and throws `EzClassifyClientException` with `statusCode() == 0` and a `java.net.http.HttpTimeoutException` as its cause. The client never retries.
 
 Interrupting the calling thread ends the call right away. The exchange is cancelled, the thread's interrupt flag stays set, and the exception's cause is the `InterruptedException`, so a timeout and a cancellation are told apart by the cause. A caller waiting on a cached answer another thread is already fetching stops waiting as well, and that fetch carries on for the others. For a tighter bound on one call, run it on an executor and cancel the `Future` when your own deadline passes:
 
